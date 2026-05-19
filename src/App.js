@@ -146,8 +146,6 @@ export default function App() {
   const [form, setForm] = useState({
     copyType: "", screen: "", context: "", userState: "", charLimit: "", segment: "b2c",
   });
-  const [apiKey, setApiKey] = useState("");
-  const [showKey, setShowKey] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -162,7 +160,6 @@ export default function App() {
   };
 
   const validate = () => {
-    if (!apiKey.trim()) return "Masukkan Claude API Key dulu ya.";
     if (!form.copyType) return "Pilih tipe copy dulu ya.";
     if (!form.screen.trim()) return "Isi nama layar / fitur.";
     if (!form.context.trim()) return "Isi konteks situasi.";
@@ -184,27 +181,16 @@ BATASAN KARAKTER: ${form.charLimit || "Tidak ada batasan khusus"}
 Buatkan 3 varian copy sesuai guideline AstraPay. Respons hanya JSON.`;
 
     try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
+      const res = await fetch("/api/generate", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": apiKey.trim(),
-          "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-calls": "true",
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          system: SYSTEM_PROMPT,
-          messages: [{ role: "user", content: userMsg }],
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ system: SYSTEM_PROMPT, user: userMsg }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || `Error ${res.status}`);
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
 
-      const raw = data.content?.find(b => b.type === "text")?.text || "";
-      const clean = raw.replace(/```json|```/g, "").trim();
+      const clean = (data.text || "").replace(/```json|```/g, "").trim();
       const parsed = JSON.parse(clean);
       setResult(parsed);
     } catch (e) {
@@ -267,27 +253,6 @@ Buatkan 3 varian copy sesuai guideline AstraPay. Respons hanya JSON.`;
         <div className="form-panel" style={{ borderRight: `1px solid ${BORDER}`, padding: "24px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 18, maxHeight: "calc(100vh - 67px)" }}>
 
           <p style={{ fontSize: 11, fontWeight: 600, color: "#555", textTransform: "uppercase", letterSpacing: "0.1em" }}>Input</p>
-
-          {/* API Key */}
-          <Field label="Claude API Key">
-            <div style={{ position: "relative" }}>
-              <input
-                type={showKey ? "text" : "password"}
-                value={apiKey}
-                onChange={e => setApiKey(e.target.value)}
-                placeholder="sk-ant-api03-..."
-                style={{ ...inputStyle, paddingRight: 40 }}
-              />
-              <button
-                onClick={() => setShowKey(s => !s)}
-                style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: MUTED, cursor: "pointer", fontSize: 15, padding: 2 }}>
-                {showKey ? "🙈" : "👁"}
-              </button>
-            </div>
-            <p style={{ fontSize: 11, color: "#444", marginTop: 2 }}>Dapatkan di <a href="https://console.anthropic.com" target="_blank" rel="noreferrer" style={{ color: RED, textDecoration: "none" }}>console.anthropic.com</a> — tidak disimpan di server</p>
-          </Field>
-
-          <div style={{ height: 1, background: BORDER }} />
 
           {/* Tipe Copy */}
           <Field label="Tipe Copy">
